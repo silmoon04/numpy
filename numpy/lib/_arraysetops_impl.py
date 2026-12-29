@@ -861,6 +861,11 @@ def _isin(ar1, ar2, assume_unique=False, invert=False, *, kind=None):
         if ar2.dtype == bool:
             ar2 = ar2.astype(np.uint8)
 
+        # A single integer of the same native dtype needs no lookup table.
+        if (ar2.size == 1 and ar1.dtype == ar2.dtype
+                and ar1.dtype.isnative):
+            return ar1 != ar2 if invert else ar1 == ar2
+
         ar2_min, ar2_max = map(int, np.minmax(ar2))
 
         ar2_range = ar2_max - ar2_min

@@ -1308,3 +1308,29 @@ class TestUnique:
         assert result.dtype == swapped.dtype
         assert_array_equal(result.real, expected.real)
         assert_array_equal(result.imag, expected.imag)
+
+
+def test_isin_single_integer():
+    values = np.array([[0, 2**64 - 1, 7], [7, 0, 2**64 - 1]], dtype=np.uint64)
+    key = values[:1, 1:2]
+    expected = [[False, True, False], [False, False, True]]
+    assert_array_equal(isin(values, key), expected)
+    assert_array_equal(isin(values, key, invert=True, kind="table"),
+                       np.logical_not(expected))
+    assert_array_equal(isin(values[:, :0], key), np.empty((2, 0), dtype=bool))
+
+
+def test_isin_single_noncanonical_bool():
+    # Any nonzero byte is True. A 0/255 image mask viewed as bool has such
+    # bytes, and they must still match each other and an ordinary True.
+    raw = np.array([0, 255, 1, 128, 0], dtype=np.uint8)
+    mask = raw.view(bool)
+    expected = np.array([False, True, True, True, False])
+    for key in (mask[1:2], mask[2:3], mask[3:4], np.array([True])):
+        for kind in (None, "table"):
+            assert_array_equal(isin(mask, key, kind=kind), expected)
+            assert_array_equal(isin(mask, key, kind=kind, invert=True), ~expected)
+    assert_array_equal(isin(mask, mask[:1]), ~expected)
+    # A Boolean mask holds 0 or 1 when compared with integers.
+    assert not isin(mask, raw[1:2]).any()
+    assert_array_equal(isin(mask, raw[2:3]), expected)
